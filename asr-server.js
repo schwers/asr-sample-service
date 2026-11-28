@@ -14,6 +14,8 @@ const fastify = Fastify({
   logger: true,
 });
 
+fastify.decorateRequest("countedInConcurrency", false);
+
 let currentRequests = 0;
 
 fastify.addHook("onRequest", async (request, reply) => {
@@ -22,10 +24,16 @@ fastify.addHook("onRequest", async (request, reply) => {
   }
 
   currentRequests++;
+  request.countedInConcurrency = true;
 });
 
 ["onResponse", "onRequestAbort"].forEach((hook) => {
   fastify.addHook(hook, async (request) => {
+    if (!request.countedInConcurrency) {
+      return;
+    }
+
+    request.countedInConcurrency = false;
     currentRequests = Math.max(0, currentRequests - 1);
   });
 });
